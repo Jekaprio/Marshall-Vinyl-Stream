@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marshall Vinyl Stream | Hybrid Concept</title>
+    <link rel="icon" type="image/svg+xml" href="https://cdn.worldvectorlogo.com/logos/marshall-amplification.svg">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --m-black: #0a0a0a;
+            --m-gold: #c5a059;
+            --m-gold-dim: #947a45;
+            --m-cream: #f1e0c5;
+            --m-white: #fff;
+            --leather: url('https://www.transparenttextures.com/patterns/black-leather.png'), 
+                       url('https://www.transparenttextures.com/patterns/pitted-steel.png');
+            --f-head: 'Oswald', sans-serif;
+            --f-mono: 'Roboto Mono', monospace;
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+            --ui-opacity: 0.3;
+        }
+
+        .lang-switcher {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            gap: 10px;
+            font-family: var(--f-mono);
+            font-size: 0.7rem;
+        }
+
+        .lang-btn {
+            background: rgba(17, 17, 17, 0.8);
+            border: 1px solid #333;
+            color: #555;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            border-radius: 3px;
+        }
+
+        .lang-btn.active {
+            color: var(--m-gold);
+            border-color: var(--m-gold);
+            box-shadow: 0 0 10px rgba(197, 160, 89, 0.2);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--m-black);
+            background-image: var(--leather);
+            background-blend-mode: multiply;
+            background-attachment: fixed;
+            background-size: 350px;
+            color: var(--m-white);
+            font-family: var(--f-mono);
+            font-weight: 300;
+            line-height: 1.6;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            transition: background 1s ease, transform 0.2s ease;
+        }
+
+        .no-select {
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            cursor: ns-resize !important;
+        }
+
+        #preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999; display: flex; justify-content: center; align-items: center;
+            transition: opacity 1s ease, visibility 1s;
+        }
+        #preloader h1 { color: var(--m-gold); font-family: var(--f-head); letter-spacing: 5px; animation: preloaderGlow 2s ease-in-out infinite; }
+        @keyframes preloaderGlow { 0%, 100% { opacity: 0.2; filter: blur(2px); } 50% { opacity: 1; filter: blur(0px); } }
+
+        @keyframes glitchInitial {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 2px); }
+            40% { transform: translate(-3px, -2px); }
+            60% { transform: translate(3px, 2px); }
+            80% { transform: translate(3px, -2px); }
+            100% { transform: translate(0); }
+        }
+        .glitch-start { animation: glitchInitial 0.4s ease-out 0.8s 2; }
+
+        .stagger-item { opacity: 0; transform: translateY(30px); animation: staggerFadeIn 0.8s var(--ease) forwards; }
+        .stagger-1 { animation-delay: 0.5s; }
+        .stagger-2 { animation-delay: 0.7s; }
+        .stagger-3 { animation-delay: 0.9s; }
+        .stagger-4 { animation-delay: 1.1s; }
+
+        @keyframes staggerFadeIn { to { opacity: 1; transform: translateY(0); } }
+
+        body.power-on {
+            --ui-opacity: 2;
+            background-color: #121212;
+            animation: powerFlash 0.4s ease-out;
+        }
+
+        @keyframes powerFlash {
+            0% { filter: brightness(3); }
+            100% { filter: brightness(1); }
+        }
+
+        body.bt-on { --m-gold: #3498db; } 
+        body.bass-on { animation: bassVibration 0.2s infinite; }
+
+        @keyframes bassVibration {
+            0% { transform: translate(0, 0); }
+            50% { transform: translate(calc(1px * var(--vol-shake, 1)), calc(1px * var(--vol-shake, 1))); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .animate-on-scroll {
+            animation: slideUp both;
+            animation-timeline: view();
+            animation-range: entry 10% cover 30%;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        .dev-badge {
+            background: rgba(197, 160, 89, 0.1);
+            border: 1px solid var(--m-gold);
+            padding: 10px 20px;
+            color: var(--m-gold);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            display: inline-block;
+            margin-bottom: 20px;
+            opacity: var(--ui-opacity);
+            transition: 0.5s;
+        }
+
+        header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
+            transition: 1s ease;
+        }
+
+        body.power-on header { background: radial-gradient(circle at center, #252525 0%, #000 100%); }
+
+        .header-bg {
+            position: absolute;
+            width: 110%; height: 110%;
+            background: url('https://images.unsplash.com/photo-1550684376-efcbd6e3f031?q=80&w=2000') center/cover;
+            opacity: 0.1; filter: blur(8px);
+            transform: translateZ(0); will-change: transform;
+        }
+
+        h1 {
+            font-family: var(--f-head);
+            font-size: clamp(3rem, 8vw, 6rem);
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            margin: 0; position: relative;
+            color: var(--m-white); line-height: 0.9;
+            filter: grayscale(1); transition: 1s var(--ease);
+        }
+
+        body.power-on h1 { filter: grayscale(0); text-shadow: 0 0 30px rgba(197, 160, 89, 0.4); }
+        
+        .gold-text { 
+            color: var(--m-gold); 
+            background: linear-gradient(90deg, var(--m-gold) 0%, #fff 50%, var(--m-gold) 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: goldShine 4s linear infinite;
+        }
+
+        @keyframes goldShine {
+            0% { background-position: 200% center; }
+            100% { background-position: -200% center; }
+        }
+
+        .control-panel {
+            background: #111;
+            border: 2px solid #222;
+            padding: 30px 40px;
+            border-radius: 8px;
+            display: flex; gap: 40px;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            margin-top: 40px;
+            position: relative; z-index: 10;
+        }
+
+        .knob-unit { text-align: center; }
+        .knob-container {
+            width: 60px; height: 60px;
+            background: radial-gradient(circle, #222 0%, #000 70%);
+            border-radius: 50%; border: 2px solid #333;
+            display: flex; align-items: center; justify-content: center;
+            cursor: ns-resize; position: relative;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        .knob {
+            width: 44px; height: 44px;
+            background: conic-gradient(from 0deg, #8a6d3b, #c5a059, #8a6d3b);
+            border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            position: relative; transform: rotate(0deg);
+            pointer-events: none; 
+        }
+        .knob::after {
+            content: ''; position: absolute; top: 4px; left: 50%;
+            width: 3px; height: 8px; background: #fff;
+            transform: translateX(-50%); border-radius: 2px;
+        }
+
+        .switch-unit { text-align: center; }
+        .switch-unit label, .knob-unit label {
+            display: block; font-size: 0.6rem; text-transform: uppercase;
+            color: #555; margin-bottom: 12px; letter-spacing: 1px;
+            transition: 0.5s;
+        }
+        body.power-on .switch-unit label, body.power-on .knob-unit label { color: var(--m-gold); }
+
+        .toggle-switch {
+            appearance: none;
+            width: 32px; height: 60px;
+            background: #000; border: 2px solid #333;
+            border-radius: 4px; position: relative;
+            cursor: pointer; transition: 0.3s;
+        }
+
+        .toggle-switch::before {
+            content: ''; position: absolute;
+            width: 22px; height: 28px;
+            background: linear-gradient(145deg, #d4af37, #8a6d3b);
+            border: 1px solid #444;
+            top: 4px; left: 3px; border-radius: 2px;
+            transition: 0.3s var(--ease);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+        }
+
+        .toggle-switch:checked::before { transform: translateY(24px); }
+        .toggle-switch:checked { border-color: var(--m-gold); box-shadow: 0 0 15px rgba(197, 160, 89, 0.2); }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 100px 20px; }
+        section { margin-bottom: 150px; position: relative; opacity: var(--ui-opacity); transition: 0.8s; }
+        body.power-on section { opacity: 1; }
+
+        h2 {
+            font-family: var(--f-head); font-size: 3rem;
+            text-transform: uppercase; color: var(--m-gold);
+            margin-bottom: 50px;
+        }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+
+        .card {
+            background: rgba(255,255,255,0.02);
+            background-image: var(--leather); 
+            background-blend-mode: overlay;
+            border: 1px solid #222;
+            padding: 35px; border-radius: 4px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            transition: all 0.4s var(--ease);
+        }
+        
+        .card:hover {
+            transform: translateY(2px);
+            border-color: var(--m-gold-dim);
+            box-shadow: 
+                inset 0 10px 20px rgba(0,0,0,0.8), 
+                inset 0 -5px 15px rgba(255,255,255,0.05),
+                0 0 0 rgba(0,0,0,0);
+        }
+
+        body.power-on .card { border-color: rgba(197, 160, 89, 0.2); background: rgba(255,255,255,0.04); }
+
+        .steps-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px; margin-top: 50px;
+        }
+
+        .step-card h3 { font-family: var(--f-head); color: var(--m-gold); margin-top: 0; }
+        .step-card b { display: block; margin-top: 15px; font-size: 0.75rem; text-transform: uppercase; color: var(--m-white); }
+
+        .hero-image-container {
+            width: 100%; text-align: center; padding: 100px 0;
+            background: rgba(255,255,255,0.01);
+            background-image: var(--leather); 
+            border-top: 1px solid #222; border-bottom: 1px solid #222;
+            margin: 100px 0; position: relative;
+        }
+
+        .hero-image-container img { 
+            max-width: 70%; height: auto; 
+            filter: grayscale(0.8) brightness(0.5); transition: 1s; 
+        }
+        
+        body.power-on .hero-image-container img { 
+            filter: grayscale(0) brightness(1) drop-shadow(0 0 30px rgba(197, 160, 89, 0.2)); 
+        }
+
+        .hotspot {
+            position: absolute; width: 18px; height: 18px;
+            background: var(--m-gold); border-radius: 50%;
+            cursor: pointer; animation: pulse 2s infinite;
+            border: 2px solid #fff; opacity: var(--ui-opacity);
+        }
+
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
+
+        .hotspot::after {
+            content: attr(data-tooltip);
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #000; color: #fff; padding: 5px 12px;
+            border-radius: 4px; font-size: 0.7rem; opacity: 0; transition: 0.3s;
+            white-space: nowrap; border: 1px solid var(--m-gold);
+        }
+        .hotspot:hover::after { opacity: 1; }
+
+        .hs-tonearm { top: 35%; right: 26%; }
+        .hs-cartridge { top: 61%; right: 21%; }
+        .hs-platter { top: 56%; left: 32%; }
+
+        .mesh-container {
+            position: relative; width: 100%; height: 320px;
+            background: #050505; border-radius: 4px;
+            border: 1px solid #1a1a1a; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .mesh-texture {
+            position: absolute; width: 100%; height: 100%;
+            background-image: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            opacity: 0.5; z-index: 2; pointer-events: none;
+        }
+
+        /* OLED NEW */
+        .oled-screen {
+            width: 100%; height: 100%;
+            background: #000;
+            opacity: 0;
+            transition: 1.2s var(--ease); z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            text-align: center;
+            padding: 20px;
+        }
+
+        body.power-on .oled-screen { opacity: 1; }
+
+        .track-info {
+            color: var(--m-gold);
+            font-family: var(--f-mono);
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .visualizer {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            height: 40px;
+        }
+
+        .bar {
+            width: 4px;
+            background: var(--m-gold);
+            animation: equalize 1s infinite ease-in-out;
+            height: 5px;
+        }
+
+        @keyframes equalize {
+            0%, 100% { height: 5px; }
+            50% { height: 35px; }
+        }
+
+        footer { text-align: center; padding: 100px; color: #333; font-size: 0.8rem; letter-spacing: 5px; }
+
+        @media (max-width: 900px) {
+            h1 { font-size: 3.5rem; }
+            .grid { grid-template-columns: 1fr; }
+            .control-panel { gap: 20px; padding: 20px; }
+        }
+    </style>
+</head>
+<body id="body">
+
+    <div class="lang-switcher">
+        <div class="lang-btn active" id="btn-en" onclick="setLanguage('en')">EN</div>
+        <div class="lang-btn" id="btn-ru" onclick="setLanguage('ru')">RU</div>
+    </div>
+
+    <div id="preloader">
+        <h1 id="preloader-text">MARSHALL</h1>
+    </div>
+
+    <header id="header">
+        <div class="header-bg" id="header-bg"></div>
+        <div class="stagger-item stagger-1">
+            <div class="dev-badge" id="dev-badge-text">Prototype Phase // Logic & Visual Concept</div>
+        </div>
+        
+        <div class="stagger-item stagger-2">
+            <h1 class="glitch-start"><span>Marshall</span><span class="gold-text"> Vinyl Stream</span></h1>
+        </div>
+        
+
+        <div class="stagger-item stagger-4">
+            <div class="control-panel">
+                <div class="knob-unit">
+                    <label id="vol-label">Volume</label>
+                    <div class="knob-container" id="knob-ui">
+                        <div class="knob" id="vol-knob"></div>
+                    </div>
+                </div>
+
+                <div class="switch-unit">
+                    <label id="bt-label">BT Stream</label>
+                    <input type="checkbox" class="toggle-switch" id="bt-switch">
+                </div>
+                <div class="switch-unit">
+                    <label id="power-label">Power</label>
+                    <input type="checkbox" class="toggle-switch" id="power-switch">
+                </div>
+                <div class="switch-unit">
+                    <label id="bass-label">Bass Boost</label>
+                    <input type="checkbox" class="toggle-switch" id="bass-switch">
+                </div>
+            </div>
+
+            
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <section id="design" class="animate-on-scroll">
+            <h2 id="design-title">02. JCM Aesthetics</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3 style="font-family: var(--f-head); color: var(--m-white);" id="card-tactile-title">Tactile Control</h3>
+                    <p id="card-tactile-p">No sensors. Just heavy brass toggle switches. Every time you play a record, it feels like turning on a JCM800 stadium amplifier.</p>
+                </div>
+                <div>
+                    <p id="design-desc-p">The cabinet is covered with legendary black Tolex vinyl with a coarse texture. There is gold piping around the perimeter, and the tonearm is cast from solid brass for perfect needle tracking.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="animate-on-scroll">
+            <h2 id="workflow-title">Development Workflow</h2>
+            <div class="steps-grid" id="steps-grid"></div>
+        </section>
+
+        <section id="concept" class="animate-on-scroll">
+            <div class="grid">
+                <div class="card" style="border-left: 5px solid var(--m-gold);">
+                    <h3 style="font-family: var(--f-head); color: var(--m-white);" id="concept-title">Prototype Interaction</h3>
+                    <p id="concept-p1">This version is <b>visual prototype</b>. It does not physically reproduce sound, but demonstrates the logic of the interface and broadcasting systems.</p>
+                </div>
+                <div>
+                    <p id="concept-p2">Use the central toggle switch <b>POWER</b> to activate the prototype systems.</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <div class="hero-image-container animate-on-scroll">
+        <div class="container" style="position: relative; padding: 0;">
+            <img src="https://i.ibb.co/wZ8RSQL0/Vintage-Cream.png" alt="Marshall Vinyl Stream Vintage Cream">
+            <div class="hotspot hs-tonearm" id="hs-1" data-tooltip="Brass tonearm"></div>
+            <div class="hotspot hs-cartridge" id="hs-2" data-tooltip="Audio-Technica cartridge"></div>
+            <div class="hotspot hs-platter" id="hs-3" data-tooltip="Anti-resonance disc"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <section id="feature" class="animate-on-scroll">
+            <div class="grid">
+                <div>
+                    <h2 id="smart-title">03. Smart Feature</h2>
+                    <p id="smart-p">An OLED screen is hidden beneath the classic Marshall fabric mesh. It comes to life when the power is turned on, displaying the album cover during streaming.</p>
+                </div>
+                <div class="mesh-container card">
+                    <div class="mesh-texture"></div>
+                    <div class="oled-screen" id="oled-content">
+                        <div class="track-info" id="track-name">READY TO ROCK</div>
+                        <div class="visualizer">
+                            <div class="bar" style="animation-delay: 0.1s"></div>
+                            <div class="bar" style="animation-delay: 0.3s"></div>
+                            <div class="bar" style="animation-delay: 0.2s"></div>
+                            <div class="bar" style="animation-delay: 0.4s"></div>
+                            <div class="bar" style="animation-delay: 0.1s"></div>
+                        </div>
+                        <audio id="local-audio" loop></audio>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer id="footer-text">Marshall Amplification // Concept Dev // 2026</footer>
+
+    <script>
+        // Track List
+        const playlist = [
+            { name: "ACDС - Thunderstruck", file: "music/track1.mp3" },
+            
+        ];
+        let currentTrack = 0;
+
+        const translations = {
+            en: {
+                devBadge: "Prototype Phase // Logic & Visual Concept",
+                hybridTag: "Analog Soul // Digital Brain",
+                volLabel: "Volume",
+                btLabel: "BT Stream",
+                powerLabel: "Power",
+                bassLabel: "Bass Boost",
+                designTitle: "02. JCM Aesthetics",
+                cardTactileTitle: "Tactile Control",
+                cardTactileP: "No sensors. Just heavy brass toggle switches. Every time you play a record, it feels like turning on a JCM800 stadium amplifier.",
+                designDescP: "The cabinet is covered with legendary black Tolex vinyl with a coarse texture. There is gold piping around the perimeter, and the tonearm is cast from solid brass for perfect needle tracking.",
+                workflowTitle: "Development Workflow",
+                conceptTitle: "Prototype Interaction",
+                conceptP1: "This version is a <b>visual prototype</b>. It does not physically reproduce sound, but demonstrates the logic of the interface and broadcasting systems.",
+                conceptP2: "Use the central toggle switch <b>POWER</b> to activate the prototype systems.",
+                smartTitle: "03. Smart Feature",
+                smartP: "An OLED screen is hidden beneath the classic Marshall fabric mesh. It comes to life when the power is turned on, displaying the album cover during streaming.",
+                footer: "Marshall Amplification // Concept Dev // 2026",
+                hs1: "Brass tonearm",
+                hs2: "Audio-Technica cartridge",
+                hs3: "Anti-resonance disc",
+                steps: [
+                    { h3: "01. Industrial Design", b1: "3D modeling (Fusion 360)", p1: "Creating an exact replica. Working out the Tolex texture and tonearm movement.", b2: "Rendering (KeyShot)", p2: "Photorealistic renders for evaluating the play of light on brass." },
+                    { h3: "02. Virtual Electronics", b1: "Circuit engineering (Altium/KiCad)", p1: "PCB design and SPICE simulation of phono preamplifier circuits.", b2: "Firmware (Wokwi)", p2: "Testing code for the BT module on virtual emulators." },
+                    { h3: "03. UI/UX Prototype", b1: "Figma", p1: "Interactive mockup of the Marshall app for streaming control." },
+                    { h3: "04. Packaging", b1: "Illustrator / Esko", p1: "Box layout drawing and 3D visualization of packaging." },
+                    { h3: "05. Digital Twin", b1: "AR & Marketing", p1: "AR model for interior fitting and CGI animation of the product." },
+                    { h3: "06. Physical Prototype", b1: "FABRICATION (CNC/3D-PRINT) / ASSEMBLY / TESTING", p1: "Manufacturing of physical components, final assembly, and acoustic testing of a real prototype in laboratory conditions." }
+                ]
+            },
+            ru: {
+                devBadge: "Фаза Прототипа // Логика и Визуальный Концепт",
+                hybridTag: "Аналоговая Душа // Цифровой Мозг",
+                volLabel: "Громкость",
+                btLabel: "BT Стрим",
+                powerLabel: "Питание",
+                bassLabel: "Усиление Баса",
+                designTitle: "02. Эстетика JCM",
+                cardTactileTitle: "Тактильное Управление",
+                cardTactileP: "Никаких сенсоров. Только тяжелые латунные тумблеры. Каждое включение пластинки ощущается как запуск стадионного усилителя JCM800.",
+                designDescP: "Корпус обтянут легендарным винилом Tolex с грубой текстурой. По периметру идет золотой кант, а тонарм отлип из цельной латуни для идеального трекинга иглы.",
+                workflowTitle: "Процесс Разработки",
+                conceptTitle: "Взаимодействие с Прототипом",
+                conceptP1: "Эта версия является <b>визуальным прототипом</b>. Она не воспроизводит звук физически, а демонстрирует логику интерфейса и систем вещания.",
+                conceptP2: "Используйте центральный тумблер <b>POWER</b> для активации систем прототипа.",
+                smartTitle: "03. Умная Функция",
+                smartP: "OLED-экран скрыт под классической сеткой Marshall. Он оживает при включении питания, отображая обложку альбома во время стриминга.",
+                footer: "Marshall Amplification // Разработка Концепта // 2026",
+                hs1: "Латунный тонарм",
+                hs2: "Картридж Audio-Technica",
+                hs3: "Антирезонансный диск",
+                steps: [
+                    { h3: "01. Промдизайн", b1: "3D моделирование (Fusion 360)", p1: "Создание точной копии. Проработка текстуры Tolex и хода тонарма.", b2: "Рендеринг (KeyShot)", p2: "Фотореалистичные рендеры для оценки игры света на латуни." },
+                    { h3: "02. Виртуальная Электроника", b1: "Схемотехника (Altium/KiCad)", p1: "Проектирование плат и SPICE-симуляция цепей фонокорректора.", b2: "Прошивка (Wokwi)", p2: "Тестирование кода для BT-модуля на виртуальных эмуляторах." },
+                    { h3: "03. UI/UX Прототип", b1: "Figma", p1: "Интерактивный макет приложения Marshall для управления стримингом." },
+                    { h3: "04. Упаковка", b1: "Illustrator / Esko", p1: "Чертеж развертки коробки и 3D-визуализация упаковки." },
+                    { h3: "05. Цифровой Двойник", b1: "AR и Маркетинг", p1: "AR-модель для примерки в интерьере и CGI-анимация продукта." },
+                    { h3: "06. Физический Прототип", b1: "ИЗГОТОВЛЕНИЕ (ЧПУ/3D-ПЕЧАТЬ) / СБОРКА / ТЕСТЫ", p1: "Производство физических компонентов, финальная сборка и акустическое тестирование реального прототипа." }
+                ]
+            }
+        };
+
+        function setLanguage(lang) {
+            const t = translations[lang];
+            if(document.getElementById('dev-badge-text')) document.getElementById('dev-badge-text').innerText = t.devBadge;
+            if(document.getElementById('vol-label')) document.getElementById('vol-label').innerText = t.volLabel;
+            if(document.getElementById('bt-label')) document.getElementById('bt-label').innerText = t.btLabel;
+            if(document.getElementById('power-label')) document.getElementById('power-label').innerText = t.powerLabel;
+            if(document.getElementById('bass-label')) document.getElementById('bass-label').innerText = t.bassLabel;
+            if(document.getElementById('design-title')) document.getElementById('design-title').innerText = t.designTitle;
+            if(document.getElementById('card-tactile-title')) document.getElementById('card-tactile-title').innerText = t.cardTactileTitle;
+            if(document.getElementById('card-tactile-p')) document.getElementById('card-tactile-p').innerText = t.cardTactileP;
+            if(document.getElementById('design-desc-p')) document.getElementById('design-desc-p').innerText = t.designDescP;
+            if(document.getElementById('workflow-title')) document.getElementById('workflow-title').innerText = t.workflowTitle;
+            if(document.getElementById('concept-title')) document.getElementById('concept-title').innerText = t.conceptTitle;
+            if(document.getElementById('concept-p1')) document.getElementById('concept-p1').innerHTML = t.conceptP1;
+            if(document.getElementById('concept-p2')) document.getElementById('concept-p2').innerHTML = t.conceptP2;
+            if(document.getElementById('smart-title')) document.getElementById('smart-title').innerText = t.smartTitle;
+            if(document.getElementById('smart-p')) document.getElementById('smart-p').innerText = t.smartP;
+            if(document.getElementById('footer-text')) document.getElementById('footer-text').innerText = t.footer;
+            
+            if(document.getElementById('hs-1')) document.getElementById('hs-1').setAttribute('data-tooltip', t.hs1);
+            if(document.getElementById('hs-2')) document.getElementById('hs-2').setAttribute('data-tooltip', t.hs2);
+            if(document.getElementById('hs-3')) document.getElementById('hs-3').setAttribute('data-tooltip', t.hs3);
+
+            const grid = document.getElementById('steps-grid');
+            if(grid) {
+                grid.innerHTML = '';
+                t.steps.forEach(s => {
+                    let html = `<div class="card step-card"><h3>${s.h3}</h3><b>${s.b1}</b><p>${s.p1}</p>`;
+                    if (s.b2) html += `<b>${s.b2}</b><p>${s.p2}</p>`;
+                    html += `</div>`;
+                    grid.innerHTML += html;
+                });
+            }
+
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('btn-' + lang);
+            if(activeBtn) activeBtn.classList.add('active');
+        }
+
+        window.addEventListener('load', () => {
+            setLanguage('en');
+            setTimeout(() => {
+                const preloader = document.getElementById('preloader');
+                if(preloader) {
+                    preloader.style.opacity = '0';
+                    setTimeout(() => { preloader.style.visibility = 'hidden'; }, 1000);
+                }
+            }, 1500);
+        });
+
+        const header = document.getElementById('header');
+        const headerBg = document.getElementById('header-bg');
+        if(header && headerBg) {
+            header.addEventListener('mousemove', (e) => {
+                const { clientX, clientY } = e;
+                const { innerWidth, innerHeight } = window;
+                const moveX = (clientX - innerWidth / 2) / innerWidth * 15;
+                const moveY = (clientY - innerHeight / 2) / innerHeight * 15;
+                headerBg.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.1)`;
+            });
+        }
+
+        const knobContainer = document.getElementById('knob-ui');
+        const knob = document.getElementById('vol-knob');
+        const audio = document.getElementById('local-audio');
+        const trackDisplay = document.getElementById('track-name');
+        const mainBody = document.body;
+        let isDragging = false;
+        let startY = 0;
+        let currentRotation = 0;
+
+        if(knobContainer && knob) {
+            knobContainer.addEventListener('mousedown', (e) => { 
+                isDragging = true; 
+                startY = e.clientY; 
+                mainBody.classList.add('no-select');
+                e.preventDefault(); 
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaY = startY - e.clientY;
+                currentRotation = Math.min(Math.max(currentRotation + deltaY, 0), 280);
+                knob.style.transform = `rotate(${currentRotation}deg)`;
+                
+                // Volume
+                if(audio) audio.volume = currentRotation / 280;
+
+                const shakeIntensity = 1 + (currentRotation / 50);
+                document.body.style.setProperty('--vol-shake', shakeIntensity);
+                startY = e.clientY;
+            });
+
+            window.addEventListener('mouseup', () => { 
+                if (isDragging) {
+                    isDragging = false; 
+                    mainBody.classList.remove('no-select');
+                }
+            });
+        }
+
+        const body = document.getElementById('body');
+        const clickSound = new Audio('https://www.soundjay.com/buttons/button-19.mp3');
+        clickSound.volume = 0.2;
+
+        const handleSwitch = (id, className) => {
+            const sw = document.getElementById(id);
+            if(sw) {
+                sw.addEventListener('change', () => {
+                    clickSound.currentTime = 0;
+                    clickSound.play();
+                    body.classList.toggle(className, sw.checked);
+
+                    // POWER Logic 
+                    if(id === 'power-switch') {
+                        if(sw.checked) {
+                            audio.src = playlist[currentTrack].file;
+                            trackDisplay.innerText = playlist[currentTrack].name;
+                            audio.play().catch(err => console.log("Браузер заблокував автозапуск. Натисніть на сторінку."));
+                        } else {
+                            audio.pause();
+                            audio.src = "";
+                        }
+                    }
+                });
+            }
+        };
+
+        handleSwitch('power-switch', 'power-on');
+        handleSwitch('bt-switch', 'bt-on');
+        handleSwitch('bass-switch', 'bass-on');
+    </script>
+</body>
+</html>
