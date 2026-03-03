@@ -24,12 +24,6 @@
 
 ---
 
-## 🎼 Driven by Legend
-
-This project is my personal "Restart" in Denmark. I am building this to prove that a clear vision and relentless drive can turn a "static stone" into a global movement. My inspiration comes from the masters of raw energy:
-
----
-
 ## 📝 License
 
 This conceptual project is released under the **MIT License**.
